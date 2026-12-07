@@ -6,9 +6,9 @@ public class Contact {
     private String phone;
 
     public Contact(String name, String email, String phone) {
-        this.name = name;
-        this.email = email;
-        this.phone = phone;
+        setName(name);
+        setEmail(email);
+        setPhone(phone);
     }
 
     public String getName() {
@@ -24,19 +24,23 @@ public class Contact {
     }
 
     public void setName(String name) {
-        this.name = name;
+        this.name = clean(name);
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = clean(email).toLowerCase();
     }
 
     public void setPhone(String phone) {
-        this.phone = phone;
+        this.phone = clean(phone);
     }
 
     @Override
     public String toString() {
         return name + " | " + email + " | " + phone;
+    }
+
+    private static String clean(String value) {
+        return value == null ? "" : value.trim();
     }
 }

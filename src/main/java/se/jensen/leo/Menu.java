@@ -1,19 +1,29 @@
 package se.jensen.leo;
 
+import java.io.IOException;
 import java.util.Scanner;
 import se.jensen.leo.models.Contact;
 import se.jensen.leo.models.ContactBook;
 
 public class Menu {
-    private Scanner scanner = new Scanner(System.in);
-    private ContactBook contactBook = new ContactBook();
+    private static final String FILE_NAME = "contacts.json";
+    private static final int NO_CONTACT = -1;
+
+    private static final String NOT_A_NUMBER = "Please enter a valid number.";
+    private static final String NO_CONTACTS = "No contacts yet.";
+    private static final String LOAD_FAILED = "Could not load contacts: ";
+    private static final String SAVE_FAILED = "Could not save contacts: ";
+    private static final String CHANGE_NOT_SAVED = "Your change was not saved.";
+
+    private final Scanner scanner = new Scanner(System.in);
+    private final ContactBook contactBook = new ContactBook();
 
     void run() {
+        loadContacts();
         boolean running = true;
         while (running) {
             showMenu();
-            int choice = scanner.nextInt();
-            scanner.nextLine();
+            int choice = readChoice();
             switch (choice) {
                 case 1 -> addContact();
                 case 2 -> listContacts();
@@ -39,78 +49,153 @@ public class Menu {
     }
 
     void addContact() {
-        String name = readName();
-        IO.print("Email: ");
-        String email = scanner.nextLine();
-        IO.print("Phone: ");
-        String phone = scanner.nextLine();
-        contactBook.addContact(new Contact(name, email, phone));
+        String name = readName("Name: ");
+        String email = readEmail("Email: ");
+        String phone = readPhone("Phone: ");
+        try {
+            contactBook.addContact(new Contact(name, email, phone));
+        } catch (IllegalArgumentException e) {
+            IO.println("Error: " + e.getMessage());
+            return;
+        }
         IO.println("Contact added.");
+        saveContacts();
     }
 
     void listContacts() {
         if (contactBook.size() == 0) {
-            IO.println("No contacts yet.");
-        } else {
-            for (int i = 0; i < contactBook.size(); i++) {
-                IO.println((i + 1) + ". " + contactBook.getContact(i));
-            }
+            IO.println(NO_CONTACTS);
+            return;
+        }
+        for (int i = 0; i < contactBook.size(); i++) {
+            IO.println((i + 1) + ". " + contactBook.getContact(i));
         }
     }
 
     void showContact() {
-        Contact contact = chooseContact();
-        if (contact != null) {
-            IO.println("Name:  " + contact.getName());
-            IO.println("Email: " + contact.getEmail());
-            IO.println("Phone: " + contact.getPhone());
+        int index = chooseContact();
+        if (index == NO_CONTACT) {
+            return;
         }
+        Contact contact = contactBook.getContact(index);
+        IO.println("Name:  " + contact.getName());
+        IO.println("Email: " + contact.getEmail());
+        IO.println("Phone: " + contact.getPhone());
     }
 
     void editContact() {
-        Contact contact = chooseContact();
-        if (contact != null) {
-            contact.setName(readName());
-            IO.print("New email: ");
-            contact.setEmail(scanner.nextLine());
-            IO.print("New phone: ");
-            contact.setPhone(scanner.nextLine());
-            IO.println("Contact updated.");
+        int index = chooseContact();
+        if (index == NO_CONTACT) {
+            return;
         }
+        String name = readName("New name: ");
+        String email = readEmail("New email: ");
+        String phone = readPhone("New phone: ");
+        try {
+            contactBook.editContact(index, name, email, phone);
+        } catch (IllegalArgumentException e) {
+            IO.println("Error: " + e.getMessage());
+            return;
+        }
+        IO.println("Contact updated.");
+        saveContacts();
     }
 
     void deleteContact() {
-        Contact contact = chooseContact();
-        if (contact != null) {
-            contactBook.removeContact(contact);
-            IO.println("Contact deleted.");
+        int index = chooseContact();
+        if (index == NO_CONTACT) {
+            return;
         }
+        contactBook.removeContact(index);
+        IO.println("Contact deleted.");
+        saveContacts();
     }
 
-    Contact chooseContact() {
+    int chooseContact() {
         if (contactBook.size() == 0) {
-            IO.println("No contacts yet.");
-            return null;
+            IO.println(NO_CONTACTS);
+            return NO_CONTACT;
         }
         listContacts();
         IO.print("Contact number: ");
-        int number = scanner.nextInt();
-        scanner.nextLine();
+        Integer number = readNumber();
+        if (number == null) {
+            IO.println(NOT_A_NUMBER);
+            return NO_CONTACT;
+        }
         if (number < 1 || number > contactBook.size()) {
             IO.println("No contact with number " + number);
-            return null;
+            return NO_CONTACT;
         }
-        return contactBook.getContact(number - 1);
+        return number - 1;
     }
 
-    String readName() {
-        IO.print("Name: ");
-        String name = scanner.nextLine();
-        while (name.isBlank()) {
-            IO.println("Name cannot be empty.");
-            IO.print("Name: ");
-            name = scanner.nextLine();
+    int readChoice() {
+        while (true) {
+            Integer choice = readNumber();
+            if (choice != null) {
+                return choice;
+            }
+            IO.print("Choose: ");
         }
-        return name;
+    }
+
+    Integer readNumber() {
+        String input = scanner.nextLine().trim();
+        try {
+            return Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            IO.println(NOT_A_NUMBER);
+            return null;
+        }
+    }
+
+    String readName(String prompt) {
+        while (true) {
+            IO.print(prompt);
+            String name = scanner.nextLine();
+            if (!name.isBlank()) {
+                return name;
+            }
+            IO.println("Name cannot be empty.");
+        }
+    }
+
+    String readEmail(String prompt) {
+        while (true) {
+            IO.print(prompt);
+            String email = scanner.nextLine().trim();
+            if (email.matches("\\S+@\\S+\\.\\S+")) {
+                return email;
+            }
+            IO.println("Invalid email format (example: name@example.com).");
+        }
+    }
+
+    String readPhone(String prompt) {
+        while (true) {
+            IO.print(prompt);
+            String phone = scanner.nextLine().trim();
+            if (phone.matches("\\+?[\\d\\s-]{7,15}")) {
+                return phone;
+            }
+            IO.println("Invalid phone number (7-15 digits, may start with +).");
+        }
+    }
+
+    void loadContacts() {
+        try {
+            contactBook.loadFromFile(FILE_NAME);
+        } catch (IOException | RuntimeException e) {
+            IO.println(LOAD_FAILED + e.getMessage());
+        }
+    }
+
+    void saveContacts() {
+        try {
+            contactBook.saveToFile(FILE_NAME);
+        } catch (IOException e) {
+            IO.println(SAVE_FAILED + e.getMessage() + ". " + CHANGE_NOT_SAVED);
+        }
     }
 }

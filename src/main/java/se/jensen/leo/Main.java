@@ -1,7 +1,7 @@
 package se.jensen.leo;
 
 public class Main {
-    void main() {
+    public static void main(String[] args) {
         new Menu().run();
     }
 }
