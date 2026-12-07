@@ -39,3 +39,6 @@ build/
 
 ### IDE settings ###
 .idea/
+
+### Saved contacts (runtime data) ###
+contacts.json
