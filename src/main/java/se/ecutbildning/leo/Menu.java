@@ -1,6 +1,7 @@
 package se.ecutbildning.leo;
 
 import java.io.IOException;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 import se.ecutbildning.leo.models.Contact;
 import se.ecutbildning.leo.models.ContactBook;
@@ -20,6 +21,16 @@ public class Menu {
 
     void run() {
         loadContacts();
+        try {
+            menuLoop();
+        } catch (NoSuchElementException e) {
+            IO.println();
+            IO.println("Input ended.");
+        }
+        IO.println("Goodbye!");
+    }
+
+    void menuLoop() {
         boolean running = true;
         while (running) {
             showMenu();
@@ -34,7 +45,6 @@ public class Menu {
                 default -> IO.println("Unknown choice: " + choice);
             }
         }
-        IO.println("Goodbye!");
     }
 
     void showMenu() {
@@ -119,9 +129,9 @@ public class Menu {
         listContacts();
         IO.print("Contact number: ");
         Integer number = readNumber();
-        if (number == null) {
-            IO.println(NOT_A_NUMBER);
-            return NO_CONTACT;
+        while (number == null) {
+            IO.print("Contact number: ");
+            number = readNumber();
         }
         if (number < 1 || number > contactBook.size()) {
             IO.println("No contact with number " + number);
@@ -176,10 +186,10 @@ public class Menu {
         while (true) {
             IO.print(prompt);
             String phone = scanner.nextLine().trim();
-            if (phone.matches("\\+?[\\d\\s-]{7,15}")) {
+            if (phone.matches("\\+?\\d[\\d\\s-]{6,14}")) {
                 return phone;
             }
-            IO.println("Invalid phone number (7-15 digits, may start with +).");
+            IO.println("Invalid phone number (7-15 characters: digits, spaces or hyphens, may start with +).");
         }
     }
 

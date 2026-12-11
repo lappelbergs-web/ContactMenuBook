@@ -1,6 +1,6 @@
 package se.ecutbildning.leo.models;
 
-public class Contact {
+public final class Contact {
     private String name;
     private String email;
     private String phone;
