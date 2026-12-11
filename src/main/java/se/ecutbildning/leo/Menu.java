@@ -1,9 +1,9 @@
-package se.jensen.leo;
+package se.ecutbildning.leo;
 
 import java.io.IOException;
 import java.util.Scanner;
-import se.jensen.leo.models.Contact;
-import se.jensen.leo.models.ContactBook;
+import se.ecutbildning.leo.models.Contact;
+import se.ecutbildning.leo.models.ContactBook;
 
 public class Menu {
     private static final String FILE_NAME = "contacts.json";

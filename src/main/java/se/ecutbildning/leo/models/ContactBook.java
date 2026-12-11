@@ -1,4 +1,4 @@
-package se.jensen.leo.models;
+package se.ecutbildning.leo.models;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

@@ -1,4 +1,4 @@
-package se.jensen.leo.models;
+package se.ecutbildning.leo.models;
 
 public class Contact {
     private String name;
